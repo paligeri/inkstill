@@ -231,7 +231,11 @@ async function openPage(browserPath) {
       child.kill();
       await new Promise((done) => { child.once("exit", done); setTimeout(done, 3000); });
     }
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    // On Linux, Chrome's helper processes can still write for a moment after it quits.
+    // Keep trying for a few seconds; a leftover folder in the temp directory must not fail a finished render.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try { rmSync(profile, { recursive: true, force: true }); return; } catch { await sleep(100); }
+    }
   };
   const onSignal = () => close().finally(() => process.exit(130));
   process.once("SIGINT", onSignal);
