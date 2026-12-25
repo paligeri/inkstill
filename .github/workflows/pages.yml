@@ -1,0 +1,45 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - name: Copy the site without development files
+        run: |
+          rsync -a ./ _site/ \
+            --exclude '/_site' --exclude '/.*' --exclude 'node_modules' \
+            --exclude '/tests' --exclude '/tools' --exclude '/cli' --exclude '/skills' --exclude '/docs' \
+            --exclude '/package.json' --exclude '/AGENTS.md' --exclude '/BRAND.md' \
+            --exclude '/CONTRIBUTING.md' --exclude '/CODE_OF_CONDUCT.md' --exclude '/SECURITY.md' \
+            --exclude '/CHANGELOG.md' --exclude '/README.md' \
+            --exclude '/brand/social' --exclude '/brand/social-preview.html'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

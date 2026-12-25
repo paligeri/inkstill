@@ -1,0 +1,17 @@
+{
+  "name": "inkstill",
+  "version": "1.0.0",
+  "description": "Newspaper match-cut videos, one word in focus. Runs in your browser, exports MP4, nothing uploaded.",
+  "license": "MIT",
+  "bin": { "inkstill": "cli/inkstill.mjs" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "serve": "python3 -m http.server 8000"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/paligeri/inkstill.git" },
+  "homepage": "https://paligeri.github.io/inkstill/",
+  "bugs": { "url": "https://github.com/paligeri/inkstill/issues" },
+  "keywords": ["video", "match-cut", "newspaper", "kinetic-typography", "text-animation", "video-generator", "webcodecs", "mp4", "tiktok", "reels", "i18n", "cli", "ai-agents", "agent-skills"],
+  "files": ["index.html", "render.html", "*.js", "i18n/", "cli/", "fonts/", "sounds/", "brand/*.svg", "brand/*.png", "brand/brand.css", "tools/", "skills/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", "TRADEMARK.md", "CHANGELOG.md", "README.md", "LICENSE"]
+}

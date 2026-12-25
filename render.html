@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- No interface: a page for headless browsers. cli/inkstill.mjs opens it and calls window.Inkstill. -->
+<meta charset="utf-8">
+<title>render</title>
+<!-- Files other parts of the project may add; a missing one is simply skipped. -->
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="sound-data.js" onerror="this.remove()"></script>
+<script src="articles.js"></script>
+<script src="engine.js"></script>
+<script src="sounds.js"></script>
+<script src="export.js"></script>
+<script src="settings-schema.js"></script>
+<script>
+(() => {
+  "use strict";
+  let output = null; // the last file made, kept here until Node has fetched it
+
+  // What this browser and these files really offer, so the schema never goes stale.
+  async function describe() {
+    return {
+      defaults: MatchCut.DEFAULTS,
+      papers: Object.keys(MatchCut.PAPERS),
+      fonts: MatchCut.FONTS,
+      sounds: [...Object.keys(PaperSounds.STYLES), "own", "off"],
+      languages: window.LANGUAGES || { en: "English" },
+      canEncodeVideo: VideoExport.supported(),
+      canEncodeAac: VideoExport.supported() && (await VideoExport.canAac()),
+    };
+  }
+
+  // Turns command-line settings into engine settings.
+  function build({ settings = {}, language }) {
+    const s = { ...settings };
+    const code = language || s.language || "en";
+    delete s.language;
+    delete s.quality;
+    if (!s.text) {
+      if (!ARTICLES[code]) throw new Error(`No page text for language '${code}'.`);
+      s.text = ARTICLES[code];
+    }
+    return { ...MatchCut.DEFAULTS, ...s };
+  }
+
+  // Your own sound file, sent as base64 text.
+  const sampleOf = (base64) => base64 ? PaperSounds.decode(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer) : null;
+
+  const keep = (blob) => { output = blob; return blob.size; };
+
+  // Length of the video, worked out without drawing anything.
+  function lengthOf(settings) {
+    const film = MatchCut.createAnimation(document.createElement("canvas"), settings);
+    const info = { duration: film.duration, frames: film.frames, cutTimes: film.cutTimes };
+    film.close();
+    return info;
+  }
+
+  async function render(job) {
+    const settings = build(job), sample = await sampleOf(job.sound), t0 = performance.now();
+    const made = await VideoExport.make({ settings, quality: job.quality || "high", sample });
+    const { duration, frames } = lengthOf(settings);
+    return { duration, frames, bytes: keep(made.mp4), note: made.note, separateWav: !!made.wav, ms: Math.round(performance.now() - t0) };
+  }
+
+  async function still(job) {
+    const settings = build(job), t0 = performance.now();
+    return { bytes: keep(await VideoExport.still(settings)), ms: Math.round(performance.now() - t0) };
+  }
+
+  async function sound(job) {
+    const settings = build(job), sample = await sampleOf(job.sound);
+    const { duration, cutTimes } = lengthOf(settings);
+    const channels = PaperSounds.make(cutTimes, duration, { ...settings, sample });
+    if (!channels) throw new Error("The sound is off (or silent), so there is nothing to save.");
+    return { duration, bytes: keep(VideoExport.writeWav(channels, PaperSounds.RATE)) };
+  }
+
+  // Sends the kept file in pieces of base64 text; Node puts them back together.
+  function chunk(from, length) {
+    return new Promise((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result.slice(reader.result.indexOf(",") + 1));
+      reader.onerror = fail;
+      reader.readAsDataURL(output.slice(from, from + length));
+    });
+  }
+
+  window.Inkstill = { describe, render, still, sound, chunk };
+})();
+</script>

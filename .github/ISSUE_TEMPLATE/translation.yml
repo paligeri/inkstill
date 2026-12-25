@@ -1,0 +1,35 @@
+name: Translation fix or new language
+description: A line reads oddly, or your language is missing. Write in any language you like.
+labels: [translation]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Magyar (hu)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Page text (on the newspaper pages)
+        - Interface (buttons and labels)
+        - Both
+        - A new language
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: The current text and your suggestion. For a new language, say whether you can write the translation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: native
+    attributes:
+      label: About you
+      options:
+        - label: I speak this language natively or fluently

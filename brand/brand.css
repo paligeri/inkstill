@@ -1,0 +1,107 @@
+/* Inkstill brand tokens. Plain CSS custom properties, no build step.
+   Use the variables instead of typing colours or pixel sizes into a component.
+   Fonts come from fonts/fonts.css (SIL OFL). */
+
+:root {
+  /* ---- Colour: the press room at night ---- */
+  --press:      #131317; /* page background: printer's ink black, slightly cool */
+  --plate:      #1b1b21; /* settings panel, raised surfaces */
+  --blanket:    #24242c; /* fields and idle controls (an offset press's rubber blanket) */
+  --raised:     #2f2f38; /* secondary buttons, hover on fields */
+  --rule:       #393943; /* dividers and decorative borders (not for meaning) */
+  --field-line: #73707b; /* borders that show where a control is (3:1 or more) */
+
+  --newsprint:  #ece7db; /* main text */
+  --pencil:     #a9a59c; /* secondary text: hints, values, status */
+  --faint:      #8d8a94; /* placeholders only */
+
+  /* The three marks from the editor's desk. Each has exactly one job. */
+  --marker:      #ffe11a; /* highlighter: the main action and whatever is chosen */
+  --marker-hot:  #fff05c; /* highlighter, hovered */
+  --marker-ink:  #17150f; /* text on the highlighter */
+  --blue-pencil: #9fd6ec; /* non-photo blue: keyboard focus and links */
+  --red-pen:     #ff8a73; /* proof-mark red: errors and warnings */
+
+  /* ---- Type ---- */
+  /* Libre Franklin has Latin letters only. Other scripts fall through to the
+     computer's own fonts (below, per interface language), so no more fonts are embedded. */
+  --font-ui:      "Libre Franklin", system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  --font-display: "Libre Caslon Text", Georgia, serif;
+
+  --text-caption: 12px; --lh-caption: 16px; /* section labels, upper case, tracked */
+  --text-small:   13px; --lh-small:   18px; /* hints, status, values */
+  --text-body:    15px; --lh-body:    22px; /* labels, fields, buttons */
+  --text-control: 14px;                     /* labels inside choice segments */
+  --text-title:   22px; --lh-title:   28px; /* wordmark in the header */
+  --text-display: 64px; --lh-display: 68px; /* social image and README only */
+
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-strong:  650;
+  --weight-heavy:   800;
+  --track-caption:  0.09em;
+  --track-display: -0.015em;
+
+  /* ---- Space: 4 px base ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Page margins per breakpoint (phone by default; see the media queries below). */
+  --gutter: var(--space-4);
+  --panel-width: 100%;
+  --control-height: 44px; /* touch first */
+
+  /* ---- Shape ---- */
+  --radius-1: 4px;  /* small things: checkboxes, progress */
+  --radius-2: 6px;  /* buttons, fields, choices */
+  --radius-3: 10px; /* swatch focus, larger cards */
+  /* A highlighter stroke is never a perfect rectangle: uneven ends, slightly lifted. */
+  --radius-marker: 3px 7px 4px 8px / 7px 3px 8px 4px;
+  --border: 1px solid var(--rule);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.7);
+  --focus-ring: 0 0 0 2px var(--press), 0 0 0 4px var(--blue-pencil);
+
+  /* ---- Motion ---- */
+  --dur-quick: 120ms;  /* hover, press */
+  --dur-swipe: 200ms;  /* the highlighter drawing across a choice */
+  --dur-open:  240ms;  /* opening a section */
+  --ease-out:    cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-marker: cubic-bezier(0.55, 0, 0.25, 1); /* slow start, quick sweep, soft stop */
+}
+
+/* Interface fonts for scripts Libre Franklin lacks. Each list names the usual fonts
+   on macOS / iOS, Windows, then Android and Linux. Japanese, Chinese and Korean each
+   get their own fonts, as they draw some shared characters differently. */
+:root:lang(vi) { --font-ui: system-ui, "Segoe UI", "Noto Sans", sans-serif; }
+:root:lang(el), :root:lang(ru), :root:lang(uk), :root:lang(bg) { --font-ui: system-ui, "Segoe UI", "Noto Sans", sans-serif; }
+:root:lang(ar) { --font-ui: "Libre Franklin", "Geeza Pro", "SF Arabic", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; }
+:root:lang(he) { --font-ui: "Libre Franklin", "SF Hebrew", "Arial Hebrew", "Segoe UI", "Noto Sans Hebrew", sans-serif; }
+:root:lang(hi) { --font-ui: "Libre Franklin", "Kohinoor Devanagari", "Devanagari Sangam MN", "Nirmala UI", "Noto Sans Devanagari", sans-serif; }
+:root:lang(zh) { --font-ui: "Libre Franklin", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif; }
+:root:lang(ja) { --font-ui: "Libre Franklin", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; }
+:root:lang(ko) { --font-ui: "Libre Franklin", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", sans-serif; }
+
+@media (min-width: 600px) {
+  :root { --gutter: var(--space-6); }
+}
+@media (min-width: 900px) {
+  :root { --gutter: var(--space-6); --panel-width: 400px; }
+}
+@media (min-width: 1400px) {
+  :root { --gutter: var(--space-8); --panel-width: 440px; }
+}
+/* With a mouse or trackpad, controls can be a little more compact. */
+@media (min-width: 900px) and (pointer: fine) {
+  :root { --control-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-quick: 0ms; --dur-swipe: 0ms; --dur-open: 0ms; }
+}

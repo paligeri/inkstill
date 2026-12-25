@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkstill · one word in focus</title>
+  <meta name="description" content="Make the newspaper match-cut video, one word in focus, in your browser. Free, open source, nothing uploaded.">
+  <meta name="theme-color" content="#131317">
+  <meta property="og:title" content="Inkstill · one word in focus">
+  <meta property="og:description" content="Make the newspaper match-cut video, one word in focus, in your browser. Free, open source, nothing uploaded.">
+  <meta property="og:image" content="https://paligeri.github.io/inkstill/brand/social-preview.png">
+  <meta property="og:url" content="https://paligeri.github.io/inkstill/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="brand/brand.css">
+  <style>
+    /* Interface styles. Every colour, size and timing is a token from brand/brand.css.
+       Nothing here touches the picture: the canvas is drawn by engine.js.
+       Sides are written as start/end (margin-inline and so on) so Arabic and Hebrew mirror the panel. */
+    * { box-sizing: border-box; margin: 0; }
+    html { color-scheme: dark; }
+    body {
+      background: var(--press); color: var(--newsprint); accent-color: var(--marker);
+      font: var(--weight-regular) var(--text-body)/var(--lh-body) var(--font-ui);
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    }
+    main { min-height: 100dvh; }
+
+    /* Masthead: the wordmark, with "still" under the highlighter like the word in the video. */
+    .masthead {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--gutter); border-bottom: var(--border);
+    }
+    .brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-3); min-width: 0; }
+    .wordmark {
+      font: 700 var(--text-title)/var(--lh-title) var(--font-display); letter-spacing: var(--track-display);
+      color: var(--newsprint); white-space: nowrap;
+    }
+    .wordmark .still {
+      margin-left: 0.03em; padding: 0 0.1em 0 0.07em; border-radius: var(--radius-marker);
+      background: var(--marker); color: var(--marker-ink);
+    }
+    .tagline, .promise { font-size: var(--text-small); line-height: var(--lh-small); color: var(--pencil); }
+    .promise { display: none; }
+    .masthead-end { display: flex; align-items: center; gap: var(--space-4); }
+
+    /* Interface language: a small list with a globe in front. */
+    .language { position: relative; display: flex; align-items: center; flex: none; }
+    .language svg { position: absolute; inset-inline-start: var(--space-3); width: 16px; height: 16px; color: var(--pencil); pointer-events: none; }
+    .language select {
+      width: auto; min-height: 32px; padding-block: var(--space-1);
+      padding-inline: calc(var(--space-3) + 16px + var(--space-2)) var(--space-8);
+      font-size: var(--text-small); background-position: right var(--space-3) center;
+    }
+    [dir="rtl"] .language select { background-position: left var(--space-3) center; }
+
+    /* Preview */
+    .stage {
+      position: sticky; top: 0; z-index: 1; height: 54dvh; padding: var(--space-3) var(--gutter) var(--space-2);
+      display: flex; flex-direction: column; align-items: center; gap: var(--space-3);
+      background: var(--press); box-shadow: 0 1px 0 var(--rule);
+    }
+    canvas { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; }
+    .transport { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: center; }
+    #status {
+      width: 100%; min-height: var(--lh-small); text-align: center;
+      font-size: var(--text-small); line-height: var(--lh-small); color: var(--pencil); font-variant-numeric: tabular-nums;
+    }
+    #status.error { color: var(--red-pen); }
+    progress {
+      appearance: none; -webkit-appearance: none; width: 160px; height: 6px; border: 0;
+      border-radius: 3px; background: var(--blanket); overflow: hidden; color: var(--marker);
+    }
+    progress::-webkit-progress-bar { background: var(--blanket); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--rule); }
+    progress::-webkit-progress-value { background: var(--marker); border-radius: 3px; }
+    progress::-moz-progress-bar { background: var(--marker); border-radius: 3px; }
+    progress[hidden] { display: none; }
+
+    /* Settings panel */
+    #panel { padding: 0 var(--gutter) var(--space-10); max-width: 600px; margin: 0 auto; }
+    details { border-bottom: var(--border); }
+    summary {
+      min-height: var(--space-12); padding: var(--space-3) 0; cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+      font: var(--weight-strong) var(--text-caption)/var(--lh-caption) var(--font-ui);
+      letter-spacing: var(--track-caption); text-transform: uppercase; color: var(--pencil);
+      transition: color var(--dur-quick) var(--ease-out);
+    }
+    summary:hover, details[open] > summary { color: var(--newsprint); }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: ""; flex: none; width: 7px; height: 7px; margin-inline-end: var(--space-1);
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+      transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-open) var(--ease-out);
+    }
+    details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+    /* Spaced-out capitals only suit alphabets that have capitals; spacing would break joined scripts. */
+    :lang(ar) summary, :lang(he) summary, :lang(hi) summary, :lang(zh) summary, :lang(ja) summary, :lang(ko) summary { letter-spacing: 0; }
+    /* A section inside a section (Edit the text) is a quieter box. */
+    .fields details { border: var(--border); border-radius: var(--radius-2); padding: 0 var(--space-3); }
+    .fields summary {
+      min-height: var(--control-height); padding: var(--space-2) 0; font: var(--weight-medium) var(--text-body)/var(--lh-body) var(--font-ui);
+      letter-spacing: 0; text-transform: none; color: var(--newsprint);
+    }
+    .fields details > .fields { padding-top: 0; }
+
+    .fields { display: grid; gap: var(--space-5); padding: var(--space-1) 0 var(--space-6); }
+    .field { display: grid; gap: var(--space-2); min-width: 0; }
+    .top {
+      display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2);
+      font-size: var(--text-body); font-weight: var(--weight-medium);
+    }
+    output { color: var(--pencil); font-size: var(--text-small); font-weight: var(--weight-regular); font-variant-numeric: tabular-nums; text-align: end; unicode-bidi: plaintext; }
+    .hint { font-size: var(--text-small); line-height: var(--lh-small); font-weight: var(--weight-regular); color: var(--pencil); }
+    .top.hint { margin-top: calc(-1 * var(--space-2)); }
+    .hint.warn { color: var(--red-pen); }
+    .hint:empty { display: none; }
+    .row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+    label.row { min-height: var(--control-height); gap: var(--space-3); cursor: pointer; }
+    .field:has(> .row button) > input[type="file"] { display: none; } /* the "Choose a sound file" button opens it */
+
+    /* Text fields and lists */
+    input[type="text"], select, textarea {
+      width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--field-line); border-radius: var(--radius-2); background-color: var(--blanket);
+      color: inherit; font: inherit; transition: border-color var(--dur-quick) var(--ease-out);
+    }
+    input[type="text"]:hover, select:hover, textarea:hover { border-color: var(--pencil); }
+    input[type="text"]:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--blue-pencil); }
+    select {
+      appearance: none; -webkit-appearance: none; padding-inline-end: var(--space-10); cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9a59c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right var(--space-4) center;
+    }
+    [dir="rtl"] select { background-position: left var(--space-4) center; }
+    option, optgroup { background: var(--plate); color: var(--newsprint); }
+    textarea { min-height: 120px; resize: vertical; font-size: var(--text-small); line-height: 1.5; }
+    input::placeholder, textarea::placeholder { color: var(--faint); }
+    .hex { width: 112px !important; font-variant-numeric: tabular-nums; }
+
+    /* Sliders: a quiet rule with a paper-coloured handle that turns to highlighter while held. */
+    input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--field-line); }
+    input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--field-line); }
+    input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--newsprint); }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+      background: var(--newsprint); border: 3px solid var(--plate); box-shadow: 0 0 0 1px var(--field-line);
+      transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%; background: var(--newsprint); border: 3px solid var(--plate);
+      box-shadow: 0 0 0 1px var(--field-line); transition: transform var(--dur-quick) var(--ease-out), background-color var(--dur-quick);
+    }
+    input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+    input[type="range"]:hover::-moz-range-thumb { transform: scale(1.12); }
+    input[type="range"]:active::-webkit-slider-thumb { background: var(--marker); }
+    input[type="range"]:active::-moz-range-thumb { background: var(--marker); }
+
+    /* Tick boxes */
+    input[type="checkbox"] {
+      appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; display: inline-grid; place-content: center;
+      border: 1.5px solid var(--field-line); border-radius: var(--radius-1); background: var(--blanket); cursor: pointer;
+      transition: background-color var(--dur-quick), border-color var(--dur-quick);
+    }
+    input[type="checkbox"]::before {
+      content: ""; width: 10px; height: 5px; border-left: 2px solid var(--marker-ink); border-bottom: 2px solid var(--marker-ink);
+      transform: translateY(-1px) rotate(-45deg) scale(0); transition: transform var(--dur-quick) var(--ease-out);
+    }
+    input[type="checkbox"]:checked { background: var(--marker); border-color: var(--marker); }
+    input[type="checkbox"]:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); }
+
+    /* Colour wells */
+    input[type="color"] {
+      appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: var(--control-height); padding: 5px;
+      border: 1px solid var(--field-line); border-radius: var(--radius-2); background: var(--blanket); cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 3px; }
+    input[type="color"]::-moz-color-swatch { border: 0; border-radius: 3px; }
+
+    /* Buttons: highlighter for the main action, plate for the rest. */
+    button {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+      min-height: var(--control-height); padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--radius-2);
+      background: var(--marker); color: var(--marker-ink); font: inherit; font-weight: var(--weight-strong); white-space: nowrap; cursor: pointer;
+      transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+    }
+    button:hover { background: var(--marker-hot); }
+    button:active { transform: translateY(1px); }
+    button.quiet { background: var(--raised); border-color: var(--rule); color: var(--newsprint); font-weight: var(--weight-medium); }
+    button.quiet:hover { background: var(--blanket); border-color: var(--field-line); }
+    button:disabled, button:disabled:hover { opacity: 0.45; cursor: default; transform: none; }
+    button.quiet:disabled:hover { background: var(--raised); border-color: var(--rule); }
+    button:not(.quiet):disabled:hover { background: var(--marker); }
+
+    /* Choices: real radio buttons. The chosen one is highlighted the way the word is,
+       with a stroke that sweeps in from the start of the line. This is the interface's signature. */
+    .choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .choices label { position: relative; display: flex; }
+    .choices label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .choices span {
+      display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3);
+      border: 1px solid var(--rule); border-radius: var(--radius-2); white-space: nowrap; font-size: var(--text-control);
+      background: var(--blanket) linear-gradient(var(--marker), var(--marker)) no-repeat left center / 0% 100%;
+      transition: background-size var(--dur-swipe) var(--ease-marker), color calc(var(--dur-swipe) * 0.3) linear calc(var(--dur-swipe) * 0.4),
+        border-color var(--dur-quick) var(--ease-out), border-radius var(--dur-swipe) var(--ease-out);
+    }
+    [dir="rtl"] .choices span { background-position: right center; }
+    .choices label:hover span { border-color: var(--field-line); }
+    .choices input:checked + span {
+      background-size: 100% 100%; border-color: var(--marker); border-radius: var(--radius-marker);
+      color: var(--marker-ink); font-weight: var(--weight-medium);
+    }
+    .dot::before {
+      content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--c);
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(0 0 0 / 0.3);
+    }
+
+    /* Colour swatches */
+    .swatches { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .swatches button, .swatches button:hover {
+      width: var(--control-height); min-height: var(--control-height); padding: 0; background: var(--c);
+      border: 3px solid var(--plate); border-radius: var(--radius-3); box-shadow: 0 0 0 1px var(--rule);
+    }
+    .swatches button:hover { box-shadow: 0 0 0 1px var(--pencil); }
+    .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--newsprint); }
+
+    /* Keyboard focus is always the blue pencil. */
+    :focus-visible, .choices input:focus-visible + span { outline: 2px solid var(--blue-pencil); outline-offset: 2px; }
+    :focus:not(:focus-visible) { outline: none; }
+
+    @media (min-width: 600px) {
+      .promise { display: block; }
+    }
+    @media (min-width: 900px) {
+      main {
+        display: grid; grid-template-columns: minmax(0, 1fr) var(--panel-width); grid-template-rows: auto minmax(0, 1fr);
+        height: 100dvh;
+      }
+      .masthead { grid-column: 1; grid-row: 1; }
+      .stage { grid-column: 1; grid-row: 2; position: static; height: auto; padding: var(--space-6) var(--gutter); gap: var(--space-4); box-shadow: none; }
+      #panel {
+        grid-column: 2; grid-row: 1 / span 2; max-width: none; margin: 0; padding: 0 var(--gutter) var(--space-10);
+        overflow-y: auto; background: var(--plate); border-inline-start: var(--border);
+        scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div class="brand">
+      <h1 class="wordmark" dir="ltr">ink<span class="still">still</span></h1>
+      <p class="tagline" data-t="app.tagline">Newspaper match-cut videos, one word in focus</p>
+    </div>
+    <div class="masthead-end">
+      <p class="promise" data-t="app.promise">Made on your computer. Nothing is uploaded.</p>
+      <label class="language">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13M2.6 4.5h10.8M2.6 11.5h10.8"/>
+        </svg>
+        <select id="ui-language" data-t-label="app.uiLanguage" aria-label="Interface language"></select>
+      </label>
+    </div>
+  </header>
+  <section class="stage" data-t-label="stage.label" aria-label="Preview">
+    <canvas id="page" role="img"></canvas>
+    <div class="transport">
+      <button id="play" class="quiet" data-t="stage.play">Play again</button>
+      <button id="shuffle" class="quiet" data-t="stage.shuffle">New pages</button>
+      <button id="export">Export MP4</button>
+      <progress id="progress" max="1" value="0" hidden></progress>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+  <form id="panel" autocomplete="off"></form>
+</main>
+
+  <script src="i18n/ui.js"></script>
+  <script src="settings-schema.js"></script>
+  <script src="articles.js"></script>
+  <script src="engine.js"></script>
+  <script src="sound-data.js"></script>
+  <script src="sounds.js"></script>
+  <script src="export.js"></script>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("page"), panel = $("panel");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const isColor = (v) => /^#[0-9a-f]{6}$/i.test(v);
+    const params = new URLSearchParams(location.search);
+    const load = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const keep = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+
+    // ---------- Interface language ----------
+
+    // The first of the browser's languages that is on offer, by its main part:
+    // pt-BR is pt, zh-Hans-CN is zh. Null if none is.
+    function browserLanguage(offered) {
+      for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+        const code = String(tag || "").toLowerCase().split("-")[0];
+        if (Object.hasOwn(offered, code)) return code;
+      }
+      return null;
+    }
+
+    // Chosen in the header list, or ?ui=xx in the address, or the browser's language, else English.
+    const UI_SAVE = "inkstill/ui-language";
+    const RTL = ["ar", "he"];
+    const offered = (code) => !!code && Object.hasOwn(UI_STRINGS, code);
+    const askedUi = params.get("ui")?.toLowerCase();
+    if (offered(askedUi)) keep(UI_SAVE, askedUi);
+    let ui = [askedUi, load(UI_SAVE)].find(offered) || browserLanguage(UI_STRINGS) || "en";
+
+    // A piece of interface text with its {names} filled in. Missing keys come from English.
+    function t(key, vars = {}, fallback = key) {
+      const text = UI_STRINGS[ui]?.[key] ?? UI_STRINGS.en[key] ?? fallback;
+      return text.replace(/\{(\w+)\}/g, (all, name) => (name in vars ? vars[name] : all));
+    }
+    // Numbers written the way the interface language writes them (1.5 or 1,5).
+    const num = (v, digits = 0, most = digits) => v.toLocaleString(ui, { minimumFractionDigits: digits, maximumFractionDigits: most, useGrouping: false });
+    const percent = (v, digits = 0) => v.toLocaleString(ui, { style: "percent", minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+    // ---------- Settings: defaults, then what you used last time, then the address ----------
+
+    // Ranges, steps, lists and defaults all come from settings-schema.js, shared with the command line.
+    const DEFS = Object.fromEntries(SETTINGS_SCHEMA.settings.map((d) => [d.key, d]));
+    const SAVE = "inkstill/v1", OLD_SAVE = "one-word-in-focus/v1";
+    // Settings saved under the tool's first name move to the new one, once.
+    if (load(SAVE) === null && load(OLD_SAVE) !== null) {
+      keep(SAVE, load(OLD_SAVE));
+      try { localStorage.removeItem(OLD_SAVE); } catch {}
+    }
+    const state = { ownText: null };
+    for (const def of SETTINGS_SCHEMA.settings) if (def.type !== "object") state[def.key] = def.default;
+    const saved = load(SAVE);
+    try { Object.assign(state, JSON.parse(saved) || {}); } catch {}
+    // On a first visit the pages are in your browser's language, if there is page text for it.
+    if (saved === null && !params.has("language")) state.language = browserLanguage(ARTICLES) || state.language;
+    // Sound names saved by an older version fall back to the default sound.
+    if (!(state.sound in PaperSounds.STYLES) && state.sound !== "own" && state.sound !== "off") state.sound = DEFS.sound.default;
+    // e.g. index.html?word=Hello&blur=0&format=1920x1080&highlight=%23ff00aa
+    for (const [key, value] of params) {
+      const type = DEFS[key]?.type;
+      if (key === "format") [state.width, state.height] = value.split("x").map(Number);
+      else if (type === "number" && Number.isFinite(Number(value))) state[key] = Number(value);
+      else if (type === "boolean") state[key] = value === "true";
+      else if (key in state) state[key] = value;
+    }
+    const save = () => keep(SAVE, JSON.stringify(state));
+
+    let sample = null, sampleName = ""; // your own sound file and its name, kept only until the page is closed
+
+    const textNow = () => (state.language === "own" && state.ownText) || ARTICLES[state.language] || ARTICLES.en;
+    function settings(full) {
+      const { language, ownText, quality, ...rest } = state;
+      const out = { ...rest, text: textNow() };
+      if (!full) { // the preview is at most 1920 pixels long; the video is made at full size
+        const scale = Math.min(1, 1920 / Math.max(state.width, state.height));
+        out.width = Math.round((state.width * scale) / 2) * 2;
+        out.height = Math.round((state.height * scale) / 2) * 2;
+      }
+      return out;
+    }
+
+    // ---------- The panel, built from a list ----------
+
+    const refresh = []; // things to redraw when settings change
+    function el(tag, props = {}, ...children) {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children);
+      return node;
+    }
+    function field(label, ...children) {
+      const wrap = el("div", { className: "field" });
+      if (label) wrap.append(el("div", { className: "top" }, label));
+      wrap.append(...children.filter(Boolean));
+      return wrap;
+    }
+    const labelled = (node, label) => { node.setAttribute("aria-label", label); return node; };
+
+    // Word position in words, e.g. "Centre", "A little left", "Left", "Far left".
+    function place(value, centre, less, more) {
+      const away = value - 0.5, size = Math.abs(away), words = away < 0 ? less : more;
+      return t(`place.${size < 0.06 ? centre : words[size < 0.16 ? 0 : size < 0.28 ? 1 : 2]}`);
+    }
+
+    // spec: key, type (text | range | choice | select | check | custom), and for display only:
+    // show (how a slider value reads), ends (words under a slider), values / text (choices).
+    function control(spec) {
+      if (spec.type === "custom") return spec.build();
+      const { key, type } = spec, def = DEFS[key], label = t(key);
+      if (type === "text") {
+        const input = el("input", { type: "text", value: state[key], maxLength: def.max, placeholder: spec.placeholder ? t(spec.placeholder) : "", name: key, dir: "auto" });
+        input.addEventListener("input", () => change(key, input.value, 400));
+        refresh.push(() => { if (document.activeElement !== input) input.value = state[key]; });
+        return el("label", { className: "field" }, el("span", { className: "top" }, label), input);
+      }
+      if (type === "range") {
+        // A slider for a place in the picture keeps left on the left, even in right-to-left languages.
+        const dir = spec.physical ? "ltr" : "";
+        const input = labelled(el("input", { type: "range", min: def.min, max: def.max, step: def.step, value: state[key], name: key, dir }), label);
+        const out = el("output");
+        const show = () => { out.textContent = spec.show(state[key]); input.value = state[key]; };
+        input.addEventListener("input", () => { change(key, Number(input.value), 300, true); show(); });
+        refresh.push(show);
+        show();
+        const top = el("label", { className: "top" }, el("span", {}, label), out);
+        const ends = spec.ends && el("div", { className: "top hint", dir }, ...spec.ends.map((end) => el("span", { textContent: t(end) })));
+        return field(null, top, input, ends);
+      }
+      if (type === "choice") {
+        const box = labelled(el("div", { className: "choices", role: "radiogroup" }), label);
+        const values = spec.values ? spec.values() : def.values || def.choices;
+        for (const value of values) {
+          const input = el("input", { type: "radio", name: key, value: String(value), checked: String(state[key]) === String(value) });
+          input.addEventListener("change", () => change(key, def.type === "number" ? Number(value) : value, 0));
+          box.append(el("label", {}, input, el("span", {}, spec.text ? spec.text(value) : t(`${key}.${value}`))));
+          refresh.push(() => { input.checked = String(state[key]) === String(value); });
+        }
+        return field(label, box);
+      }
+      if (type === "select") {
+        const select = labelled(el("select", { name: key }), label);
+        for (const value of spec.values ? spec.values() : def.values) select.append(el("option", { value, textContent: spec.text(value) }));
+        select.value = state[key];
+        select.addEventListener("change", () => change(key, select.value, 0));
+        refresh.push(() => { select.value = state[key]; });
+        return field(label, select);
+      }
+      if (type === "check") {
+        const input = el("input", { type: "checkbox", checked: state[key], name: key });
+        input.addEventListener("change", () => change(key, input.checked, 0));
+        refresh.push(() => { input.checked = state[key]; });
+        return el("label", { className: "row" }, input, label);
+      }
+      throw new Error(`Unknown control type '${type}' for '${key}'.`);
+    }
+
+    const MARKERS = ["#ffe11a", "#b5f23d", "#ff9fcb", "#8fd8ff", "#ffb341", "#c9a6ff", "#ff5a5a"];
+    function colorPicker(key, presets) {
+      const label = t(key);
+      const picker = labelled(el("input", { type: "color" }), t("color.pick", { label }));
+      const hex = labelled(el("input", { type: "text", className: "hex", maxLength: 7, dir: "ltr" }), t("color.code", { label }));
+      const swatches = el("div", { className: "swatches" });
+      for (const color of presets) {
+        const b = labelled(el("button", { type: "button", title: color }), color);
+        b.style.setProperty("--c", color);
+        b.addEventListener("click", () => change(key, color, 0));
+        swatches.append(b);
+      }
+      picker.addEventListener("input", () => change(key, picker.value, 300));
+      hex.addEventListener("input", () => { const v = hex.value.startsWith("#") ? hex.value : "#" + hex.value; if (isColor(v)) change(key, v.toLowerCase(), 300); });
+      refresh.push(() => {
+        const value = isColor(state[key]) ? state[key] : null;
+        if (value) picker.value = value;
+        if (document.activeElement !== hex) hex.value = value || "";
+        for (const b of swatches.children) b.setAttribute("aria-pressed", String(b.title === value));
+      });
+      return field(label, swatches, el("div", { className: "row" }, picker, hex));
+    }
+
+    function paperPicker() {
+      const box = labelled(el("div", { className: "choices", role: "radiogroup" }), t("paper"));
+      const radios = Object.keys(MatchCut.PAPERS).map((value) => {
+        const input = el("input", { type: "radio", name: "paper", value });
+        input.addEventListener("change", () => change("paper", value, 0));
+        const span = el("span", { className: "dot" }, t(`paper.${value}`, {}, value));
+        span.style.setProperty("--c", MatchCut.PAPERS[value].colors[0]);
+        box.append(el("label", {}, input, span));
+        return input;
+      });
+      const own = labelled(el("input", { type: "color" }), t("paper.own"));
+      const inkOn = el("input", { type: "checkbox" }), ink = labelled(el("input", { type: "color" }), t("ink"));
+      own.addEventListener("input", () => change("paper", own.value, 300));
+      inkOn.addEventListener("change", () => change("ink", inkOn.checked ? ink.value : "", 0));
+      ink.addEventListener("input", () => { inkOn.checked = true; change("ink", ink.value, 300); });
+      refresh.push(() => {
+        radios.forEach((r) => { r.checked = r.value === state.paper; });
+        own.value = isColor(state.paper) ? state.paper : MatchCut.PAPERS[state.paper]?.colors[0] || "#e6e2d8";
+        inkOn.checked = isColor(state.ink);
+        ink.value = isColor(state.ink) ? state.ink : MatchCut.PAPERS[state.paper]?.ink || "#161414";
+      });
+      return field(t("paper"), box,
+        el("div", { className: "row" }, own, t("paper.own")),
+        el("label", { className: "row" }, inkOn, ink, t("ink.own")));
+    }
+
+    const TEXT_LISTS = ["keyHeadlines", "keySentences", "headlines", "sentences", "sections", "bylines"];
+    function textEditor() {
+      const select = labelled(el("select"), t("language.label"));
+      for (const [code, name] of Object.entries(LANGUAGES)) select.append(el("option", { value: code, textContent: name, lang: code }));
+      select.append(el("option", { value: "own", textContent: t("language.own") }));
+      const areas = TEXT_LISTS.map((key) => {
+        const area = el("textarea", { spellcheck: false, dir: "auto" });
+        area.addEventListener("input", () => {
+          if (state.language !== "own") { state.ownText = structuredClone(textNow()); state.language = "own"; }
+          state.ownText[key] = area.value.split("\n");
+          change("ownText", state.ownText, 600);
+        });
+        return [key, area, field(t(`text.${key}`), area)];
+      });
+      select.addEventListener("change", () => {
+        if (select.value === "own" && !state.ownText) state.ownText = structuredClone(textNow());
+        change("language", select.value, 0);
+      });
+      refresh.push(() => {
+        select.value = state.language;
+        const text = textNow();
+        for (const [key, area] of areas) if (document.activeElement !== area) area.value = (text[key] || []).join("\n");
+      });
+      const edit = el("details", {}, el("summary", { textContent: t("text.edit") }),
+        el("div", { className: "fields" }, el("p", { className: "hint", textContent: t("text.hint") }), ...areas.map((a) => a[2])));
+      return el("div", { className: "field" }, field(t("language"), select), edit);
+    }
+
+    function soundFile() {
+      const input = el("input", { type: "file", accept: "audio/*" });
+      const name = el("span", { className: "hint" });
+      input.addEventListener("change", async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+          sample = await PaperSounds.decode(await file.arrayBuffer());
+          sampleName = file.name;
+          change("sound", "own", 0, false, true);
+        } catch { name.textContent = t("sound.unreadable"); }
+      });
+      const pick = el("button", { type: "button", className: "quiet", textContent: t("sound.choose") });
+      pick.addEventListener("click", () => input.click());
+      refresh.push(() => { name.textContent = sample ? t("sound.chosen", { name: sampleName }) : state.sound === "own" ? t("sound.needFile") : ""; });
+      return field(null, el("div", { className: "row" }, pick, name), input);
+    }
+
+    // Picture sizes from the shared list, grouped by shape ("Vertical 9:16").
+    function formatPicker() {
+      const select = labelled(el("select"), t("format"));
+      const groups = new Map();
+      for (const f of SETTINGS_SCHEMA.formats) groups.set(f.shape, [...(groups.get(f.shape) || []), f]);
+      for (const [shape, sizes] of groups) {
+        const [name, ratio] = shape.split(" ");
+        const group = el("optgroup", { label: `${t(`format.${name.toLowerCase()}`, {}, name)} ${ratio}` });
+        for (const f of sizes) group.append(el("option", { value: f.size, textContent: `${f.width} × ${f.height}${f.label ? ` · ${f.label}` : ""}` }));
+        select.append(group);
+      }
+      select.addEventListener("change", () => { const [w, h] = select.value.split("x").map(Number); state.width = w; change("height", h, 0, false, true); });
+      refresh.push(() => { select.value = `${state.width}x${state.height}`; });
+      return field(t("format"), select);
+    }
+
+    // Says in numbers what the quality choice means for the current size.
+    function qualityHint() {
+      const hint = el("p", { className: "hint" });
+      refresh.push(() => {
+        const mbps = (q) => num(VideoExport.bitrateOf(state.width, state.height, state.fps, q) / 1e6, 1);
+        hint.textContent = t("quality.hint", {
+          mbps: mbps(state.quality), width: state.width, height: state.height, fps: state.fps,
+          bpp: num(VideoExport.QUALITY[state.quality], 0, 3), standard: mbps("standard"), high: mbps("high"), best: mbps("best"),
+        });
+      });
+      return hint;
+    }
+
+    function saveButtons() {
+      const button = (text, onClick) => {
+        const b = el("button", { type: "button", className: "quiet", textContent: t(text) });
+        b.addEventListener("click", onClick);
+        return b;
+      };
+      const reset = () => {
+        if (!confirm(t("save.resetConfirm"))) return;
+        try { localStorage.removeItem(SAVE); } catch {}
+        location.search = "";
+        location.reload();
+      };
+      return field(null, el("div", { className: "row" }, button("save.still", savePicture), button("save.sound", saveSound), button("save.reset", reset)),
+        el("p", { className: "hint", textContent: t("save.hint") }));
+    }
+
+    const fonts = () => ["mixed", ...MatchCut.FONTS];
+    const fontName = (f) => (f === "mixed" ? t("font.mixed") : f);
+    const soundName = (s) => t(`sound.${s}`, {}, PaperSounds.STYLES[s]?.label || s);
+    const SECTIONS = [
+      ["word", true, [
+        { key: "word", type: "text" },
+        { key: "headline", type: "text", placeholder: "headline.placeholder" },
+        { type: "custom", build: () => el("p", { className: "hint warn", id: "headline-hint" }) },
+        { key: "wordSize", type: "range", show: (v) => `${num(Math.round((v * Math.min(state.width, state.height)) / 1080))} px` },
+        { key: "focusX", type: "range", physical: true, ends: ["place.left", "place.right"], show: (v) => place(v, "centre", ["littleLeft", "left", "farLeft"], ["littleRight", "right", "farRight"]) },
+        { key: "focusY", type: "range", ends: ["place.top", "place.bottom"], show: (v) => place(v, "middle", ["littleHigher", "higher", "nearTop"], ["littleLower", "lower", "nearBottom"]) },
+      ]],
+      ["motion", true, [
+        { key: "pagesPerSecond", type: "range", show: (v) => t("pagesPerSecond.value", { n: num(v, 0, 1) }) },
+        { key: "cuts", type: "range", show: (v) => num(v) },
+        { key: "rhythm", type: "choice" },
+        { key: "hold", type: "range", show: (v) => `${num(v, 1)} s` },
+        { key: "push", type: "range", show: (v) => percent(v, 1) },
+      ]],
+      ["highlighter", false, [
+        { type: "custom", build: () => colorPicker("highlight", MARKERS) },
+        { key: "highlightStrength", type: "range", show: (v) => percent(v) },
+        { key: "highlightStyle", type: "choice" },
+      ]],
+      ["paper", false, [
+        { type: "custom", build: paperPicker },
+        { key: "folds", type: "range", show: (v) => percent(v) },
+      ]],
+      ["lens", false, [
+        { key: "blur", type: "range", show: (v) => (v ? num(v, 0, 1) : t("blur.off")) },
+        { key: "fringe", type: "range", show: (v) => percent(v) },
+        { key: "vignette", type: "range", show: (v) => percent(v) },
+        { key: "grain", type: "range", show: (v) => num(Math.round(v * 1000)) },
+      ]],
+      ["text", false, [
+        { type: "custom", build: textEditor },
+        { key: "bodyFont", type: "select", values: fonts, text: fontName },
+        { key: "headlineFont", type: "select", values: fonts, text: fontName },
+        { key: "columnWidth", type: "range", show: (v) => `${num(v, 0, 1)} em` },
+        { key: "gutter", type: "range", show: (v) => `${num(v, 1)} em` },
+        { key: "lineSpacing", type: "range", show: (v) => `${num(v, 2)}×` },
+        { key: "headlineSize", type: "range", show: (v) => t("headlineSize.value", { n: num(v, 2) }) },
+        { key: "headlineShare", type: "range", show: (v) => percent(v) },
+        { key: "tilt", type: "range", show: (v) => t("tilt.value", { n: num(v, 1) }) },
+        { key: "justify", type: "check" },
+      ]],
+      ["picture", true, [
+        { type: "custom", build: formatPicker },
+        { key: "fps", type: "choice", text: (v) => num(v) },
+      ]],
+      ["sound", false, [
+        { key: "sound", type: "choice", values: () => [...Object.keys(PaperSounds.STYLES), "own", "off"], text: soundName },
+        { type: "custom", build: soundFile },
+        { key: "volume", type: "range", show: (v) => percent(v) },
+      ]],
+      ["export", true, [
+        { key: "quality", type: "choice" },
+        { type: "custom", build: qualityHint },
+        { type: "custom", build: saveButtons },
+      ]],
+    ];
+
+    // Builds the panel in the interface language. Called again when the language changes;
+    // sections stay open or closed as they were.
+    function buildPanel() {
+      const open = [...panel.children].map((section) => section.open);
+      refresh.length = 0;
+      panel.replaceChildren(...SECTIONS.map(([id, opened, specs], i) =>
+        el("details", { open: open[i] ?? opened }, el("summary", { textContent: t(`section.${id}`) }), el("div", { className: "fields" }, ...specs.map(control)))));
+      refresh.forEach((r) => r());
+    }
+
+    // Everything outside the panel: page language and direction, title, buttons, labels.
+    function applyLanguage() {
+      const root = document.documentElement;
+      root.lang = ui;
+      root.dir = RTL.includes(ui) ? "rtl" : "ltr";
+      document.title = t("app.title");
+      document.querySelector('meta[name="description"]').content = t("app.description");
+      for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+      for (const node of document.querySelectorAll("[data-t-label]")) node.setAttribute("aria-label", t(node.dataset.tLabel));
+      $("export").textContent = t(exporting ? "stage.stop" : "stage.export");
+    }
+
+    const picker = $("ui-language");
+    for (const [code, strings] of Object.entries(UI_STRINGS)) picker.append(el("option", { value: code, textContent: strings.name, lang: code }));
+    picker.value = ui;
+    picker.addEventListener("change", () => {
+      ui = picker.value;
+      keep(UI_SAVE, ui);
+      if (params.has("ui")) { // so a reload keeps the new choice
+        params.set("ui", ui);
+        history.replaceState(null, "", `?${params}`);
+      }
+      applyLanguage();
+      buildPanel();
+      checkHeadline();
+      if (ready) { showStatus(); describeCanvas(); }
+    });
+
+    // ---------- Playing ----------
+
+    let audio, source, soundKey, soundBuffer, ready = false, frame = 0, waiting = null, exporting = null;
+    applyLanguage();
+    buildPanel();
+    const film = MatchCut.createAnimation(canvas, settings());
+
+    function getSound() {
+      const { sound, seed, volume } = film.settings;
+      const key = JSON.stringify([sound, seed, volume, film.cutTimes, film.duration, !!sample]);
+      if (key !== soundKey) {
+        soundKey = key;
+        const channels = PaperSounds.make(film.cutTimes, film.duration, { ...film.settings, sample });
+        soundBuffer = channels && new AudioBuffer({ numberOfChannels: 2, length: channels[0].length, sampleRate: PaperSounds.RATE });
+        channels?.forEach((data, i) => soundBuffer.copyToChannel(data, i));
+      }
+      return soundBuffer;
+    }
+    function stop() {
+      cancelAnimationFrame(frame);
+      source?.stop();
+      source = null;
+    }
+
+    async function play() {
+      if (!ready || exporting) return;
+      stop();
+      // Browsers only allow sound after you have clicked or typed on the page.
+      const buffer = getSound(), allowed = navigator.userActivation?.hasBeenActive ?? true;
+      let clock = () => performance.now() / 1000, start = clock();
+      if (buffer && allowed) {
+        audio ??= new AudioContext();
+        await audio.resume();
+        source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audio.destination);
+        start = audio.currentTime + 0.05;
+        source.start(start);
+        clock = () => audio.currentTime - (audio.outputLatency || 0); // the picture waits for the sound to reach you
+      }
+      const tick = () => {
+        const time = Math.max(0, clock() - start);
+        film.drawAt(time);
+        if (time < film.duration) frame = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    function report(text, error) {
+      $("status").textContent = text;
+      $("status").classList.toggle("error", !!error);
+    }
+    const showStatus = () => report(t("status.summary", { seconds: num(film.duration, 1), width: state.width, height: state.height, fps: state.fps }));
+    const wordNow = () => state.word.trim() || "Newspaper";
+    function checkHeadline() {
+      const word = wordNow();
+      $("headline-hint").textContent = state.headline.trim() && !MatchCut.findWord(state.headline, word) ? t("headline.missing", { word }) : "";
+    }
+    const describeCanvas = () => canvas.setAttribute("aria-label", t("stage.canvas", { word: wordNow() }));
+
+    // Applies the settings, makes any pages that changed, then plays.
+    async function update() {
+      waiting = null;
+      stop();
+      checkHeadline();
+      film.set(settings());
+      ready = false;
+      $("play").disabled = true;
+      const finished = await film.prepare((done, total) => {
+        if (done === 1) film.drawAt(film.duration); // show the last page while the rest are made
+        report(t("status.making", { done: num(done), total: num(total) }));
+      });
+      if (!finished) return; // newer settings took over
+      ready = true;
+      $("play").disabled = false;
+      showStatus();
+      describeCanvas();
+      if (calm.matches) film.drawAt(film.duration); // people who ask for less motion press play themselves
+      else play();
+    }
+
+    function later(delay) {
+      clearTimeout(waiting);
+      waiting = setTimeout(update, delay);
+    }
+
+    // Called by every control. Sliders that only change the lens show the change at once.
+    const LENS = ["blur", "fringe", "vignette", "grain"];
+    function change(key, value, delay, sliding = false, force = false) {
+      if (state[key] === value && !force && typeof value !== "object") return;
+      state[key] = value;
+      save();
+      refresh.forEach((r) => r());
+      if (key === "quality") return;
+      if (sliding && LENS.includes(key) && ready) {
+        stop();
+        film.set(settings());
+        film.drawAt(film.duration);
+      }
+      later(delay);
+    }
+
+    // ---------- Saving files ----------
+
+    const fileName = () => `${(state.word.trim() || "newspaper").replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${state.width}x${state.height}-${state.fps}fps`;
+    function download(blob, name) {
+      const a = el("a", { href: URL.createObjectURL(blob), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+
+    async function exportVideo() {
+      if (exporting) { exporting.abort(); return; }
+      if (!VideoExport.supported()) return report(t("status.noVideo"), true);
+      stop();
+      exporting = new AbortController();
+      const button = $("export"), progress = $("progress");
+      button.textContent = t("stage.stop");
+      progress.hidden = false;
+      const started = performance.now();
+      try {
+        const { mp4, wav } = await VideoExport.make({
+          settings: settings(true), quality: state.quality, sample, signal: exporting.signal,
+          onProgress: (p) => { progress.value = p; report(t("status.exporting", { percent: percent(p) })); },
+        });
+        download(mp4, `${fileName()}.mp4`);
+        if (wav) download(wav, `${fileName()}.wav`);
+        const saved = t("status.saved", { file: `${fileName()}.mp4`, mb: num(mp4.size / 1e6, 1), seconds: num((performance.now() - started) / 1000) });
+        report(wav ? `${saved} ${t("status.separateWav")}` : saved);
+      } catch (e) {
+        if (e.name === "AbortError") report(t("status.stopped"));
+        else report(t("status.failed", { error: e.message }), true);
+      } finally {
+        exporting = null;
+        button.textContent = t("stage.export");
+        progress.hidden = true;
+      }
+    }
+
+    async function savePicture() {
+      report(t("status.picture"));
+      download(await VideoExport.still(settings(true)), `${fileName()}.png`);
+      showStatus();
+    }
+    function saveSound() {
+      const channels = PaperSounds.make(film.cutTimes, film.duration, { ...state, sample });
+      if (!channels) return report(t("status.noSound"));
+      download(VideoExport.writeWav(channels, PaperSounds.RATE), `${fileName()}.wav`);
+    }
+
+    $("play").addEventListener("click", play);
+    $("export").addEventListener("click", exportVideo);
+    $("shuffle").addEventListener("click", () => change("seed", state.seed + 1, 0));
+    panel.addEventListener("submit", (e) => { e.preventDefault(); if (waiting) later(0); else play(); });
+    update();
+  </script>
+</body>
+</html>

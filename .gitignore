@@ -1,0 +1,34 @@
+# Operating system and editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# Node and secrets
+node_modules/
+npm-debug.log*
+*.tgz
+.env
+.env.*
+.claude/settings.local.json
+
+# Videos, sounds and pictures you export
+*.mp4
+*.wav
+*.gif
+*.png
+!brand/*.png
+!docs/*.png
+!docs/demo.gif
+
+# Test output
+test-output/
+tests/output/
+
+# Brand working files (the logos, icons, brand.css and social-preview.png stay)
+/BRAND.md
+/brand/social-preview.html
+/brand/social/
