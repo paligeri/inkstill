@@ -18,15 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
-      - name: Copy the site without development files
+      - name: Copy only what the page needs
         run: |
-          rsync -a ./ _site/ \
-            --exclude '/_site' --exclude '/.*' --exclude 'node_modules' \
-            --exclude '/tests' --exclude '/tools' --exclude '/cli' --exclude '/skills' --exclude '/docs' \
-            --exclude '/package.json' --exclude '/AGENTS.md' --exclude '/BRAND.md' \
-            --exclude '/CONTRIBUTING.md' --exclude '/CODE_OF_CONDUCT.md' --exclude '/SECURITY.md' \
-            --exclude '/CHANGELOG.md' --exclude '/README.md' \
-            --exclude '/brand/social' --exclude '/brand/social-preview.html'
+          mkdir -p _site/docs/images
+          cp -R index.html app _site/
+          cp docs/images/social-preview.png _site/docs/images/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

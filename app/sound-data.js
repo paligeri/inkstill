@@ -1,5 +1,5 @@
-// Real paper recordings (CC0, see sounds/CREDITS.md), trimmed, mono, 16-bit PCM at 32 kHz, stored as base64.
-// Made by tools/build-sounds.mjs; sounds.js decodes them without any browser audio decoder so results are identical everywhere.
+// Real paper recordings (CC0, see docs/SOUND_CREDITS.md), trimmed, mono, 16-bit PCM at 32 kHz, stored as base64.
+// Made by cli/build-sounds.mjs; sounds.js decodes them without any browser audio decoder so results are identical everywhere.
 // anchor = the sample where the page lands, which is lined up with the page change.
 window.SOUND_DATA = {
   rate: 32000,

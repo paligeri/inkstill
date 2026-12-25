@@ -126,17 +126,20 @@ node cli/inkstill.mjs render --settings sziget.json --out sziget.mp4
 
 | Path | What it is |
 |---|---|
-| `index.html` | the app |
-| `i18n/ui.js` | the interface in every language |
-| `engine.js` | layout and WebGL rendering (`window.MatchCut`) |
-| `articles.js` | page text (`window.ARTICLES`, `window.LANGUAGES`) |
-| `sounds.js`, `sound-data.js` | paper sounds (`window.PaperSounds`) |
-| `export.js` | MP4, PNG, WAV (`window.VideoExport`) |
-| `settings-schema.js` | every setting, for the browser and Node |
-| `render.html`, `cli/inkstill.mjs` | the command line |
-| `tools/build-sounds.mjs` | rebuilds `sound-data.js` |
+| `index.html` | the app (opens the files in `app/`) |
+| `app/engine.js` | layout and WebGL rendering (`window.MatchCut`) |
+| `app/articles.js` | page text (`window.ARTICLES`, `window.LANGUAGES`) |
+| `app/i18n/ui.js` | the interface in every language |
+| `app/sounds.js`, `app/sound-data.js` | paper sounds (`window.PaperSounds`) |
+| `app/export.js` | MP4, PNG, WAV (`window.VideoExport`) |
+| `app/settings-schema.js` | every setting, for the browser and Node |
+| `app/fonts/`, `app/style/` | embedded fonts with their licences; interface colours and icons |
+| `app/render.html`, `cli/inkstill.mjs` | the command line |
+| `cli/build-sounds.mjs` | rebuilds `app/sound-data.js` |
 | `tests/` | `node:test` tests |
 | `skills/inkstill/SKILL.md` | the agent skill |
+| `docs/` | demo, images, changelog, licences and credits |
+| `.github/` | contributing guide, issue forms, CI and live-page jobs |
 
 Rules:
 
@@ -147,7 +150,7 @@ Rules:
 - **No network.** Nothing is uploaded or downloaded at run time.
 - **Deterministic.** The picture and sound depend only on settings and time.
   Use `MatchCut.random(seed)`, never `Math.random()` or the clock.
-- A new setting goes in `settings-schema.js` with a plain description, and its
+- A new setting goes in `app/settings-schema.js` with a plain description, and its
   default must match the engine's.
 
 Run the tests (no `npm install` needed):
@@ -158,4 +161,4 @@ INKSTILL_E2E=0 npm test   # skip the browser tests
 ```
 
 Check a visual change with `node cli/inkstill.mjs still --word Hello --out /tmp/a.png`.
-More in [CONTRIBUTING.md](CONTRIBUTING.md).
+More in [CONTRIBUTING.md](.github/CONTRIBUTING.md).

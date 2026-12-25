@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { ROOT, loadScripts } from "./helpers.mjs";
 
-const schema = createRequire(import.meta.url)(path.join(ROOT, "settings-schema.js"));
+const schema = createRequire(import.meta.url)(path.join(ROOT, "app", "settings-schema.js"));
 const byKey = Object.fromEntries(schema.settings.map((s) => [s.key, s]));
 
 test("keys are unique and every setting is described", () => {

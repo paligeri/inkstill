@@ -1,4 +1,4 @@
-// Loads the plain browser scripts in Node: a fresh sandbox with a small stand-in for window.
+// Loads the plain browser scripts from app/ in Node: a fresh sandbox with a small stand-in for window.
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ export function loadScripts(...files) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const file of files) vm.runInContext(readFileSync(path.join(ROOT, file), "utf8"), sandbox, { filename: file });
+  for (const file of files) vm.runInContext(readFileSync(path.join(ROOT, "app", file), "utf8"), sandbox, { filename: file });
   return sandbox;
 }
 

@@ -18,7 +18,7 @@ Archived copies of each page, showing the CC0 licence at the time the sounds wer
 
 ## Which files are used, and where
 
-Style names are the keys in `PaperSounds.STYLES` (`sounds.js`).
+Style names are the keys in `PaperSounds.STYLES` (`app/sounds.js`).
 
 | Style | Label | Recordings |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ clipped event), and the Kenney cloth sounds (they are not paper).
 
 ## How they were processed
 
-`tools/build-sounds.mjs` does all of this and rebuilds `sound-data.js` from the unzipped packs.
+`cli/build-sounds.mjs` does all of this and rebuilds `app/sound-data.js` from the unzipped packs.
 
 Each recording was cut to a short window around its loudest moment (the page landing),
 with a 4 ms fade-in and a 70 to 120 ms fade-out. The window is 0.3 to 0.55 s long.

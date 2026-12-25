@@ -3,7 +3,7 @@
 //
 //   node cli/inkstill.mjs render --word Hello --out hello.mp4
 //
-// It opens render.html in a headless Chrome / Edge / Chromium / Brave and drives
+// It opens app/render.html in a headless Chrome / Edge / Chromium / Brave and drives
 // it over the DevTools protocol, so the video is made by exactly the same code
 // as in the app. Needs Node 22 or newer; no npm packages.
 import { spawn } from "node:child_process";
@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const NAME = "inkstill"; // the one place to rename the tool
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const schema = createRequire(import.meta.url)(path.join(ROOT, "settings-schema.js"));
+const schema = createRequire(import.meta.url)(path.join(ROOT, "app", "settings-schema.js"));
 
 class Failure extends Error {
   constructor(message, { code = 1, hints = [] } = {}) { super(message); this.code = code; this.hints = hints; }
@@ -221,7 +221,7 @@ async function openPage(browserPath) {
     "--headless=new", `--remote-debugging-port=${fixed}`, `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--enable-unsafe-swiftshader", "--hide-scrollbars", "--mute-audio",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
-    pathToFileURL(path.join(ROOT, "render.html")).href,
+    pathToFileURL(path.join(ROOT, "app", "render.html")).href,
   ], { stdio: "ignore" });
   let exited = false;
   child.on("exit", () => { exited = true; });

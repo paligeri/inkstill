@@ -13,5 +13,5 @@
   "homepage": "https://paligeri.github.io/inkstill/",
   "bugs": { "url": "https://github.com/paligeri/inkstill/issues" },
   "keywords": ["video", "match-cut", "newspaper", "kinetic-typography", "text-animation", "video-generator", "webcodecs", "mp4", "tiktok", "reels", "i18n", "cli", "ai-agents", "agent-skills"],
-  "files": ["index.html", "render.html", "*.js", "i18n/", "cli/", "fonts/", "sounds/", "brand/*.svg", "brand/*.png", "brand/brand.css", "tools/", "skills/", "AGENTS.md", "THIRD_PARTY_NOTICES.md", "TRADEMARK.md", "CHANGELOG.md", "README.md", "LICENSE"]
+  "files": ["index.html", "app/", "cli/", "skills/", "docs/*.md", "docs/kenney-License.txt", "AGENTS.md", "README.md", "LICENSE"]
 }

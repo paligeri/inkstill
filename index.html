@@ -8,17 +8,17 @@
   <meta name="theme-color" content="#131317">
   <meta property="og:title" content="Inkstill · one word in focus">
   <meta property="og:description" content="Make the newspaper match-cut video, one word in focus, in your browser. Free, open source, nothing uploaded.">
-  <meta property="og:image" content="https://paligeri.github.io/inkstill/brand/social-preview.png">
+  <meta property="og:image" content="https://paligeri.github.io/inkstill/docs/images/social-preview.png">
   <meta property="og:url" content="https://paligeri.github.io/inkstill/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="brand/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-  <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="brand/brand.css">
+  <link rel="icon" href="app/style/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="app/style/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="app/style/apple-touch-icon.png">
+  <link rel="stylesheet" href="app/fonts/fonts.css">
+  <link rel="stylesheet" href="app/style/style.css">
   <style>
-    /* Interface styles. Every colour, size and timing is a token from brand/brand.css.
-       Nothing here touches the picture: the canvas is drawn by engine.js.
+    /* Interface styles. Every colour, size and timing is a token from app/style/style.css.
+       Nothing here touches the picture: the canvas is drawn by app/engine.js.
        Sides are written as start/end (margin-inline and so on) so Arabic and Hebrew mirror the panel. */
     * { box-sizing: border-box; margin: 0; }
     html { color-scheme: dark; }
@@ -281,13 +281,13 @@
   <form id="panel" autocomplete="off"></form>
 </main>
 
-  <script src="i18n/ui.js"></script>
-  <script src="settings-schema.js"></script>
-  <script src="articles.js"></script>
-  <script src="engine.js"></script>
-  <script src="sound-data.js"></script>
-  <script src="sounds.js"></script>
-  <script src="export.js"></script>
+  <script src="app/i18n/ui.js"></script>
+  <script src="app/settings-schema.js"></script>
+  <script src="app/articles.js"></script>
+  <script src="app/engine.js"></script>
+  <script src="app/sound-data.js"></script>
+  <script src="app/sounds.js"></script>
+  <script src="app/export.js"></script>
   <script>
     "use strict";
     const $ = (id) => document.getElementById(id);
@@ -329,7 +329,7 @@
 
     // ---------- Settings: defaults, then what you used last time, then the address ----------
 
-    // Ranges, steps, lists and defaults all come from settings-schema.js, shared with the command line.
+    // Ranges, steps, lists and defaults all come from app/settings-schema.js, shared with the command line.
     const DEFS = Object.fromEntries(SETTINGS_SCHEMA.settings.map((d) => [d.key, d]));
     const SAVE = "inkstill/v1", OLD_SAVE = "one-word-in-focus/v1";
     // Settings saved under the tool's first name move to the new one, once.

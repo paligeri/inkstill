@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Rebuilds sound-data.js from the original CC0 recordings (see sounds/CREDITS.md).
+// Rebuilds sound-data.js from the original CC0 recordings (see docs/SOUND_CREDITS.md).
 //
 // You only need this to change or add recordings. Download and unzip the three
 // packs into one folder, then run:
 //
-//   node tools/build-sounds.mjs path/to/unzipped-packs
+//   node cli/build-sounds.mjs path/to/unzipped-packs
 //
 // Needs Node 22+ and ffmpeg (on PATH, or set FFMPEG=/path/to/ffmpeg).
 // Each recording is decoded to mono, cut around the moment the page lands,
@@ -36,7 +36,7 @@ const LABEL = (file) => (file.startsWith("book_flip") ? "starninjas-" : file.sta
 
 const folder = process.argv[2];
 if (!folder) {
-  console.error("Usage: node tools/build-sounds.mjs path/to/unzipped-packs");
+  console.error("Usage: node cli/build-sounds.mjs path/to/unzipped-packs");
   process.exit(2);
 }
 
@@ -87,14 +87,14 @@ function cut(x, mark, { pre, post, fade }) {
 const store = (y) => execFileSync(FFMPEG, ["-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", "-", "-ar", String(STORE), "-f", "s16le", "-"],
   { input: Buffer.from(y.buffer), maxBuffer: 1 << 28 });
 
-let js = "// Real paper recordings (CC0, see sounds/CREDITS.md), trimmed, mono, 16-bit PCM at 32 kHz, stored as base64.\n"
-  + "// Made by tools/build-sounds.mjs; sounds.js decodes them without any browser audio decoder so results are identical everywhere.\n"
+let js = "// Real paper recordings (CC0, see docs/SOUND_CREDITS.md), trimmed, mono, 16-bit PCM at 32 kHz, stored as base64.\n"
+  + "// Made by cli/build-sounds.mjs; sounds.js decodes them without any browser audio decoder so results are identical everywhere.\n"
   + "// anchor = the sample where the page lands, which is lined up with the page change.\n"
   + "window.SOUND_DATA = {\n  rate: 32000,\n  styles: {\n";
 for (const [style, spec] of Object.entries(STYLES)) {
   js += `    ${style}: [\n`;
   for (const file of spec.files) {
-    if (!found.has(file)) { console.error(`Missing recording: ${file}. Unzip all three packs listed in sounds/CREDITS.md into ${folder}.`); process.exit(1); }
+    if (!found.has(file)) { console.error(`Missing recording: ${file}. Unzip all three packs listed in docs/SOUND_CREDITS.md into ${folder}.`); process.exit(1); }
     const x = decode(found.get(file));
     const { y, mark } = cut(x, landing(x), spec);
     js += `      { anchor: ${Math.round(mark / RATE * STORE)}, pcm: "${store(y).toString("base64")}" }, // ${LABEL(file)}\n`;
@@ -103,6 +103,6 @@ for (const [style, spec] of Object.entries(STYLES)) {
 }
 js += "  },\n};\n";
 
-const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "sound-data.js");
+const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "sound-data.js");
 writeFileSync(out, js);
 console.log(`Wrote ${out} (${(js.length / 1024).toFixed(0)} KB)`);

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/wordmark-on-dark.svg">
-    <img src="brand/wordmark-on-light.svg" alt="Inkstill" height="72">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/wordmark-on-dark.svg">
+    <img src="docs/images/wordmark-on-light.svg" alt="Inkstill" height="72">
   </picture>
 </p>
 
@@ -56,7 +56,7 @@ English, Magyar, Deutsch, Français, Español, Italiano, Português, Nederlands,
 - Arabic and Hebrew are set right to left. Chinese, Japanese and Korean break lines between characters.
 - The built-in Chinese, Japanese and Korean fonts hold only the characters the built-in text uses. Other characters in your word use your computer's fonts.
 
-The page text is invented local news written for this project. No real articles are used. Most translations were machine-written, so [corrections from native speakers](CONTRIBUTING.md#fix-a-translation) are very welcome.
+The page text is invented local news written for this project. No real articles are used. Most translations were machine-written, so [corrections from native speakers](.github/CONTRIBUTING.md#fix-a-translation) are very welcome.
 
 ## Command line
 
@@ -107,9 +107,9 @@ Then say, for example, "Make a 9:16 Inkstill video with the word Hope."
 ## Use it in your own page
 
 ```html
-<link rel="stylesheet" href="fonts/fonts.css">
-<script src="articles.js"></script>
-<script src="engine.js"></script>
+<link rel="stylesheet" href="app/fonts/fonts.css">
+<script src="app/articles.js"></script>
+<script src="app/engine.js"></script>
 <canvas id="film"></canvas>
 <script>
   const film = MatchCut.createAnimation(document.getElementById("film"), { word: "Hello", seed: 1 });
@@ -117,7 +117,7 @@ Then say, for example, "Make a 9:16 Inkstill video with the word Hope."
 </script>
 ```
 
-`drawAt(seconds)` depends only on the settings, never on a clock, so frame-by-frame renderers get the same picture every time. For sound and MP4 export, also load `sound-data.js`, `sounds.js` and `export.js`, then call `VideoExport.make({ settings: { ...MatchCut.DEFAULTS, word: "Hello" } })`.
+`drawAt(seconds)` depends only on the settings, never on a clock, so frame-by-frame renderers get the same picture every time. For sound and MP4 export, also load `app/sound-data.js`, `app/sounds.js` and `app/export.js`, then call `VideoExport.make({ settings: { ...MatchCut.DEFAULTS, word: "Hello" } })`.
 
 ## How it works
 
@@ -129,15 +129,13 @@ Then say, for example, "Make a 9:16 Inkstill video with the word Hope."
 
 | Path | What it is |
 |---|---|
-| `index.html` | the app |
-| `i18n/ui.js` | the interface in every language |
-| `engine.js` | layout and rendering (`MatchCut`) |
-| `articles.js` | page text in every language |
-| `sounds.js`, `sound-data.js` | paper sounds and the embedded recordings |
-| `export.js` | MP4, PNG and WAV export |
-| `cli/`, `render.html`, `settings-schema.js` | command line and the description of every setting |
-| `fonts/`, `brand/` | embedded fonts, logo and interface styles |
+| `index.html` | the app: double-click it |
+| `app/` | everything the app runs on: engine, page text, sounds, export, fonts, interface languages and styles |
+| `cli/` | the command line, and the tool that rebuilds the sounds |
+| `skills/` | the agent skill |
 | `tests/` | `npm test` |
+| `docs/` | demo, images, changelog, licences and credits |
+| `.github/` | contributing guide, issue forms, CI and live-page jobs |
 
 ## Browser support
 
@@ -170,14 +168,14 @@ Raise the number of pages, lower the speed, or raise the hold time. Length is `p
 
 ## Contributing
 
-Fixing a translation is a great first contribution. See [CONTRIBUTING.md](CONTRIBUTING.md). Please follow the [code of conduct](CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](SECURITY.md).
+Fixing a translation is a great first contribution. See [CONTRIBUTING.md](.github/CONTRIBUTING.md). Please follow the [code of conduct](.github/CODE_OF_CONDUCT.md), and report security problems as described in [SECURITY.md](.github/SECURITY.md).
 
 ## Credits and licences
 
 - **Code and page text:** MIT, see [LICENSE](LICENSE).
 - **Fonts:** SIL Open Font License, from Google Fonts.
-- **Sounds:** CC0 recordings by StarNinjas, Voltiment555 and Kenney ([credits](sounds/CREDITS.md)).
-- **Details:** [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- **Name and logo:** see [TRADEMARK.md](TRADEMARK.md).
+- **Sounds:** CC0 recordings by StarNinjas, Voltiment555 and Kenney ([credits](docs/SOUND_CREDITS.md)).
+- **Details:** [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+- **Name and logo:** see [TRADEMARK.md](docs/TRADEMARK.md).
 
 Inspired by the newspaper "one word in focus" match-cut style seen across social video. Not affiliated with any newspaper or brand.

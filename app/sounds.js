@@ -1,4 +1,4 @@
-// Paper sounds, from real recordings (all CC0, see sounds/CREDITS.md).
+// Paper sounds, from real recordings (all CC0, see docs/SOUND_CREDITS.md).
 //
 //   const [left, right] = PaperSounds.make(film.cutTimes, film.duration, { sound: "flick", seed: 1, volume: 0.8 })
 //

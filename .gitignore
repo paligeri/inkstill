@@ -20,15 +20,13 @@ npm-debug.log*
 *.wav
 *.gif
 *.png
-!brand/*.png
-!docs/*.png
+!app/style/*.png
+!docs/images/*.png
 !docs/demo.gif
 
 # Test output
 test-output/
 tests/output/
 
-# Brand working files (the logos, icons, brand.css and social-preview.png stay)
-/BRAND.md
-/brand/social-preview.html
-/brand/social/
+# Private working files that stay on your own computer
+/private/

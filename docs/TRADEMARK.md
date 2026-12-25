@@ -1,6 +1,6 @@
 # Name and logo
 
-The code is licensed under [MIT](LICENSE): use it, change it, sell it. The licence covers the code. The **Inkstill** name and the logo in `brand/` identify this project, so that people know what comes from here and what does not.
+The code is licensed under [MIT](../LICENSE): use it, change it, sell it. The licence covers the code. The **Inkstill** name and the logo in `docs/images/` identify this project, so that people know what comes from here and what does not.
 
 Videos you make with Inkstill are yours. You do not need to mention Inkstill.
 
